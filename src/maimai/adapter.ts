@@ -449,6 +449,23 @@ export class KamaiTachiScoreAdapter
         return { data: pfp };
     }
     async getPlayerScore(username: string, chartIdentifier: string) {
+        const { data: scores, err } = await this.getPlayerScores(username, [
+            chartIdentifier,
+        ]);
+        if (err) return { err };
+        const result = Object.values(Difficulty).reduce(
+            (acc, difficulty) => {
+                acc[difficulty] = null;
+                return acc;
+            },
+            {} as Record<Difficulty, MaiScore | null>,
+        );
+        for (const score of scores) {
+            result[score.chart.difficulty] = score;
+        }
+        return { data: result };
+    }
+    async getPlayerScores(username: string, chartIdentifiers: string[]) {
         const rawPbs = await this.getPlayerPb(username);
         if (!rawPbs?.success) {
             return {
@@ -463,20 +480,18 @@ export class KamaiTachiScoreAdapter
                 ),
             };
         }
-        const entries = (await this.enrich(rawPbs.body)).filter(
-            (e) => String(e.chart.data.inGameId) === chartIdentifier,
+        // Narrow down to the requested charts before enriching, which looks up every chart in the database.
+        const identifiers = new Set(chartIdentifiers);
+        const charts = rawPbs.body.charts.filter((chart) =>
+            identifiers.has(String(chart.data.inGameId)),
         );
-        const result = Object.values(Difficulty).reduce(
-            (acc, difficulty) => {
-                acc[difficulty] = null;
-                return acc;
-            },
-            {} as Record<Difficulty, MaiScore | null>,
-        );
-        for (const entry of entries) {
-            result[this.getScoreDifficulty(entry.chart)] = entry.score;
-        }
-        return { data: result };
+        const chartIds = new Set(charts.map((chart) => chart.chartId));
+        const entries = await this.enrich({
+            charts,
+            pbs: rawPbs.body.pbs.filter((pb) => chartIds.has(pb.chartId)),
+            songs: rawPbs.body.songs,
+        });
+        return { data: entries.map((entry) => entry.score) };
     }
     public async getPlayerLevel50(
         username: string,
