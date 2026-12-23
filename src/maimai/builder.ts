@@ -127,6 +127,9 @@ export class KamaiTachiBuilder {
             dx2026() {
                 return build(GameVersions.PRISM_PLUS, "CN");
             },
+            dx2027() {
+                return build(GameVersions.CIRCLE, "CN");
+            },
         };
     }
 }

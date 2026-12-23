@@ -16,7 +16,7 @@ export const GameVersions = {
         kamai: "maimaiでらっくす CiRCLE",
         DX: "maimai でらっくす CiRCLE",
         EX: "maimai DX CiRCLE",
-        CN: "",
+        CN: "舞萌DX 2027",
     },
     PRISM_PLUS: {
         kamai: "maimaiでらっくす PRiSM PLUS",
